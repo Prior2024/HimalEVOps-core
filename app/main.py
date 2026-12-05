@@ -14,50 +14,45 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# --- CORS CONFIGURATION (DEFENSE IN DEPTH) ---
-
-# 1. Define explicit allowed origins
-# We include both your Vercel URL and localhost for development
+# 1. Explicitly define allowed origins (No wildcards)
 origins = [
     "https://himalevops.vercel.app",
-    "https://himal-ev-ops-web.vercel.app",  # In case the old URL is still being used
+    "https://himal-ev-ops-web.vercel.app",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
 
-# 2. Add CORS Middleware (MUST be added BEFORE routers)
+# 2. Add CORS Middleware (must be before routers)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,          # Explicit list - NO wildcard
-    allow_credentials=True,         # Allowed because we use explicit origins
-    allow_methods=["*"],            # Allow all methods (GET, POST, OPTIONS, etc.)
-    allow_headers=["*"],            # Allow all headers (Authorization, Content-Type, etc.)
-    expose_headers=["*"],           # Expose all headers to the browser
-    max_age=86400,                  # Cache preflight response for 24 hours
+    allow_origins=origins,
+    allow_credentials=False,  # We are not using cookies, so this avoids the wildcard conflict
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
 )
 
-# 3. CATCH-ALL OPTIONS HANDLER (Emergency fallback)
-# Render's proxy sometimes intercepts OPTIONS requests before FastAPI sees them.
-# This handler ensures every OPTIONS request gets the correct CORS headers.
-@app.options("/{rest_of_path:path}")
-async def preflight_handler(rest_of_path: str, request: Request):
-    origin = request.headers.get("origin", "*")
-    return JSONResponse(
-        content={},
-        headers={
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, X-Requested-With",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Max-Age": "86400",
-        }
-    )
+# 3. Custom Middleware to catch OPTIONS requests (Fallback)
+# This ensures even if the proxy misses the CORS middleware, the preflight request gets a valid response.
+@app.middleware("http")
+async def add_cors_header(request: Request, call_next):
+    if request.method == "OPTIONS":
+        return JSONResponse(
+            content={},
+            headers={
+                "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
+                "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, X-Requested-With",
+                "Access-Control-Allow-Credentials": "true",
+            }
+        )
+    response = await call_next(request)
+    return response
 
-# --- INCLUDE ROUTERS ---
+# 4. Include routers
 app.include_router(errors_router)
 app.include_router(auth_router)
 
-# --- HEALTH CHECK ---
 @app.get("/")
 def read_root():
     return {"status": "online"}
