@@ -4,25 +4,28 @@ from app.errors.router import router as errors_router
 from app.auth.router import router as auth_router
 from app.auth.database import engine, Base
 
-# 1. Create tables FIRST
+# Create tables
 Base.metadata.create_all(bind=engine)
 
-# 2. Define the App
 app = FastAPI(
     title="HimalEVOps Core API",
     version="1.0.0"
 )
 
-# 3. Add CORS Middleware BEFORE including routers
+# CRITICAL FIX: Explicitly list your frontend URL, do NOT use "*" with credentials
+origins = [
+    "https://himalevops.vercel.app",
+    "http://localhost:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Temporary: Allow everything to test
+    allow_origins=origins, # Use the explicit list
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# 4. Include routers AFTER CORS
 app.include_router(errors_router)
 app.include_router(auth_router)
 
