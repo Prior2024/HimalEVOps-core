@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.auth.database import get_db
 from app.auth.models import Employee
@@ -17,21 +16,20 @@ class LoginRequest(BaseModel):
 
 @router.post("/login")
 def login(request: LoginRequest, db: Session = Depends(get_db)):
-    # 1. Find the user by email
+    # 1. Find the user
     user = db.query(Employee).filter(Employee.email == request.email).first()
     
-    # 2. Check if user exists and password is correct
+    # 2. Verify password
     if not user or not verify_password(request.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password"
         )
         
-    # 3. Check if user is active
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
 
-    # 4. Generate the JWT Token
+    # 3. Generate Token
     access_token = create_access_token(
         data={"sub": user.email, "role": user.role, "name": user.full_name}
     )
