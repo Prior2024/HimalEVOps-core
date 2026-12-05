@@ -8,17 +8,17 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="HimalEVOps Core API")
 
-# SINGLE CORS MIDDLEWARE - This handles OPTIONS and forces headers on ALL responses
+# This is a raw ASGI middleware. It intercepts EVERY request before it hits your routes.
 @app.middleware("http")
-async def cors_middleware(request: Request, call_next):
-    # 1. Handle the browser's preflight (OPTIONS) request immediately
+async def force_cors_headers(request: Request, call_next):
+    # 1. Handle the browser's preflight check immediately
     if request.method == "OPTIONS":
         response = JSONResponse(content={})
     else:
-        # 2. Process the actual request (POST, GET, etc.)
+        # 2. Process the actual request
         response = await call_next(request)
     
-    # 3. Force the correct CORS headers onto the response
+    # 3. FORCE the CORS headers onto the response, no matter what
     origin = request.headers.get("origin")
     if origin:
         response.headers["Access-Control-Allow-Origin"] = origin
@@ -31,7 +31,6 @@ async def cors_middleware(request: Request, call_next):
     
     return response
 
-# Include routers
 app.include_router(errors_router)
 app.include_router(auth_router)
 
