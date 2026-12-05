@@ -1,5 +1,4 @@
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.errors.router import router as errors_router
 from app.auth.router import router as auth_router
@@ -9,16 +8,17 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="HimalEVOps Core API")
 
-# 1. Custom Middleware to FORCE CORS headers on every single response
+# SINGLE CORS MIDDLEWARE - This handles OPTIONS and forces headers on ALL responses
 @app.middleware("http")
-async def force_cors(request: Request, call_next):
-    # Handle preflight OPTIONS immediately
+async def cors_middleware(request: Request, call_next):
+    # 1. Handle the browser's preflight (OPTIONS) request immediately
     if request.method == "OPTIONS":
         response = JSONResponse(content={})
     else:
+        # 2. Process the actual request (POST, GET, etc.)
         response = await call_next(request)
     
-    # Force the headers onto the response
+    # 3. Force the correct CORS headers onto the response
     origin = request.headers.get("origin")
     if origin:
         response.headers["Access-Control-Allow-Origin"] = origin
@@ -31,18 +31,14 @@ async def force_cors(request: Request, call_next):
     
     return response
 
-# 2. Keep the standard CORS middleware just in case
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
+# Include routers
 app.include_router(errors_router)
 app.include_router(auth_router)
 
 @app.get("/")
 def read_root():
     return {"status": "online"}
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
