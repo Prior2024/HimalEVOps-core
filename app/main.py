@@ -8,11 +8,11 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="HimalEVOps Core API")
 
-# Single, standard CORS configuration
+# Use explicit origins, NOT "*". allow_credentials MUST be False.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://himalevops.vercel.app", "http://localhost:3000"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
