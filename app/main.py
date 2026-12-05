@@ -8,7 +8,6 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="HimalEVOps Core API")
 
-# Use explicit origins, NOT "*". allow_credentials MUST be False.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://himalevops.vercel.app", "http://localhost:3000"],
@@ -23,3 +22,7 @@ app.include_router(auth_router)
 @app.get("/")
 def read_root():
     return {"status": "online"}
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
