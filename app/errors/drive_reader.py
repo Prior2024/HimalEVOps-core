@@ -1,16 +1,31 @@
 import io
 import pandas as pd
+import os
+import json
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload
 
+
+
+
 SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
-SERVICE_ACCOUNT_FILE = 'credentials.json'
 
 def get_drive_service():
-    creds = service_account.Credentials.from_service_account_file(
-        SERVICE_ACCOUNT_FILE, scopes=SCOPES)
+    # 1. Try to read from Environment Variable (For Render/AWS)
+    creds_json = os.getenv("GOOGLE_CREDENTIALS")
+    
+    if creds_json:
+        creds_dict = json.loads(creds_json)
+        creds = service_account.Credentials.from_service_account_info(
+            creds_dict, scopes=SCOPES)
+    else:
+        # 2. Fallback to local file (For your laptop)
+        creds = service_account.Credentials.from_service_account_file(
+            'credentials.json', scopes=SCOPES)
+            
     return build('drive', 'v3', credentials=creds)
+
 
 def find_file_id(file_name: str):
     service = get_drive_service()
