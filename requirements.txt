@@ -13,3 +13,4 @@ sqlalchemy
 psycopg2-binary
 python-jose
 python-multipart
+groq
