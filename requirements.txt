@@ -11,3 +11,5 @@ PyJWT
 passlib[bcrypt]
 sqlalchemy
 psycopg2-binary
+python-jose
+python-multipart
